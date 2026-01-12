@@ -1,0 +1,39 @@
+# LLMmap Detective - Backend Dockerfile
+# FastAPI backend with LLMmap integration
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy and install LLMmap dependencies first (for caching)
+COPY requirements.txt /app/llmmap-requirements.txt
+RUN pip install --no-cache-dir -r /app/llmmap-requirements.txt
+
+# Copy and install backend dependencies
+COPY web/backend/requirements.txt /app/backend-requirements.txt
+RUN pip install --no-cache-dir -r /app/backend-requirements.txt
+
+# Copy LLMmap core library
+COPY LLMmap /app/LLMmap
+
+# Copy pretrained models
+COPY data/pretrained_models /app/data/pretrained_models
+
+# Copy backend application
+COPY web/backend/app /app/app
+
+# Environment
+ENV PYTHONPATH=/app
+ENV LLMMAP_MODEL_PATH=/app/data/pretrained_models/default
+
+# Expose port
+EXPOSE 8000
+
+# Run with uvicorn
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
